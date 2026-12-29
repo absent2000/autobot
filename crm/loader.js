@@ -17,7 +17,7 @@
     if (auth) h.authorization = 'Bearer ' + auth;
     return fetch(API + path, { method: 'POST', credentials: 'omit', headers: h, body: JSON.stringify(body || {}) });
   }
-  function card(...kids) { const c = el('section', null, 'lg-card'); const b = el('div', null, 'lg-brand'); b.append(el('i'), el('span', 'CRM Cars24')); c.append(b, ...kids); box.replaceChildren(c); return c; }
+  function card(...kids) { const c = el('section', null, 'lg-card'); const b = el('div', null, 'lg-brand'); b.append(el('i'), el('span', 'CRM Cars24')); c.append(b, ...kids.filter(Boolean)); box.replaceChildren(c); return c; }
   function showMsg(text, err) { card(el('p', text, err ? 'lg-err' : 'lg-note')); }
   function showLogin(note) {
     const msg = el('p', null, 'lg-note');
