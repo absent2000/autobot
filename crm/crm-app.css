@@ -174,3 +174,4 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-seri
 .crm-login-brand{color:var(--c-ink);padding:0}
 .crm-login input{font-size:22px;letter-spacing:4px;max-width:220px}
 @media (max-width:760px){.crm-nav{max-width:none;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;padding:8px}.crm-nav-test,.crm-nav-who{margin-top:0}.crm-body{padding:14px}.crm-app-login .crm-body{margin:4vh 12px}}
+.crm-login input::placeholder{font-size:15px;letter-spacing:0}
