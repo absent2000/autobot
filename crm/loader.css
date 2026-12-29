@@ -1,0 +1,11 @@
+html,body{margin:0;background:#F6F7F8;font-family:Onest,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45;color:#111418}
+.lg{display:flex;justify-content:center;padding:8vh 12px}
+.lg:empty{display:none}
+.lg-card{background:#fff;border:1px solid #E6E8EB;border-radius:8px;padding:24px;max-width:400px;width:100%;display:flex;flex-direction:column;gap:12px}
+.lg-brand{display:flex;align-items:center;gap:8px;font-weight:700}.lg-brand i{width:10px;height:10px;border-radius:2px;background:#E3B341}
+.lg h1{margin:0;font-size:24px}.lg p{margin:0}.lg-note{color:#5B6168;font-size:14px}.lg-err{color:#9B2C22}
+.lg button{font:inherit;font-weight:700;min-height:40px;padding:8px 14px;border-radius:6px;border:0;background:#E3B341;color:#111418;cursor:pointer;align-self:flex-start}
+.lg button:disabled{opacity:.5;cursor:wait}
+.lg label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#5B6168}
+.lg input{font:inherit;font-size:22px;letter-spacing:4px;max-width:220px;padding:8px 10px;border:1px solid #8A9096;border-radius:6px}
+.lg input::placeholder{font-size:15px;letter-spacing:0}
