@@ -5,7 +5,7 @@
   'use strict';
   const API_BASE = global.CRM_API_BASE || 'https://pmjachoteyeviwwzotks.supabase.co/functions/v1/cars24-crm-app';
   const API = API_BASE + '/v1';
-  const APP_VERSION = '2.0';
+  const APP_VERSION = '2.0.1';
   const TOKEN_KEY = 'c24crm.session';
   const STAGES = [['PURCHASE', 'Покупка'], ['PAYMENT', 'Оплата'], ['LOGISTICS', 'Логистика'], ['DOCUMENTS', 'Документы'], ['CUSTOMS', 'Растаможка'],
     ['DELIVERY', 'Выдача'], ['REPAIR', 'Ремонт'], ['REVIEW', 'Отзыв'], ['REFERRAL', 'Рекомендация'], ['done', 'Завершена'], ['cancelled', 'Отменена']];
@@ -565,21 +565,29 @@
     } else if (!['done', 'cancelled'].includes(d.stage)) box.append(el('p', 'Следующий шаг по машине не назначен.', 'crm-warn'));
     // path of the car: only facts from logistics events; no fact = "нет данных", never "в пути"
     const logs = d.logistics || [];
+    // same rule as Штаб v115 (Dot 29.12): cancelled/failed/unknown statuses are never shown as a fact; the latest event by time wins
+    const isPlan = x => String(x.status || '').toLowerCase() === 'planned';
+    const isOff = x => ['cancelled', 'canceled', 'failed', 'unknown', 'rejected'].includes(String(x.status || '').toLowerCase());
+    const isFact = x => !isPlan(x) && !isOff(x);
+    const latest = list => list.slice().sort((a, b) => (new Date(a.event_at).getTime() || 0) - (new Date(b.event_at).getTime() || 0)).slice(-1)[0];
     const byType = {}; for (const x of logs) (byType[x.event_type] = byType[x.event_type] || []).push(x);
     const path = el('ol', null, 'crm-path'); path.setAttribute('aria-label', 'Путь машины');
     const where = ev => (ev.metadata?.location ? ' · ' + ev.metadata.location : '') + (ev.tracking_ref ? ' · ' + ev.tracking_ref : '');
     for (const [code, label] of LOG_EVENTS.filter(e => e[0] !== 'other')) {
       const list = byType[code] || [];
-      const fact = list.filter(x => x.status !== 'planned').slice(-1)[0];
-      const plan = list.filter(x => x.status === 'planned').slice(-1)[0];
+      const fact = latest(list.filter(isFact));
+      const plan = fact ? null : latest(list.filter(isPlan));
       if (!fact && !plan && !['us_pickup', 'container_loaded', 'port_klaipeda', 'arrived_lviv', 'customs_cleared', 'handover'].includes(code)) continue; // optional steps appear once they have data
       path.append(add(el('li', null, fact ? 'fact' : plan ? 'plan' : ''), el('i'), el('span', label),
         el('small', fact ? ('факт ' + dt(fact.event_at) + where(fact)) : plan ? ('план ' + day(plan.event_at) + where(plan) + ' · ещё не подтверждено') : 'нет данных', 'crm-sub-t')));
     }
-    for (const x of (byType.other || [])) path.append(add(el('li', null, 'fact'), el('i'), el('span', x.metadata?.location || 'Другое событие'), el('small', 'факт ' + dt(x.event_at), 'crm-sub-t')));
+    const known = new Set(LOG_EVENTS.map(e => e[0]));
+    for (const x of logs.filter(x => (x.event_type === 'other' || !known.has(x.event_type)) && !isOff(x))) path.append(add(el('li', null, isPlan(x) ? 'plan' : 'fact'), el('i'),
+      el('span', x.event_type === 'other' ? (x.metadata?.location || 'Другое событие') : 'Событие не распознано: ' + x.event_type),
+      el('small', (isPlan(x) ? 'план ' + day(x.event_at) + ' · ещё не подтверждено' : 'отмечено ' + dt(x.event_at)), 'crm-sub-t')));
     box.append(details('Путь машины: ' + (logs.length ? logs.length + ' ' + plural(logs.length, 'событие', 'события', 'событий') : 'событий пока нет'), path,
       el('p', 'Факт — подтверждённое событие. План — ожидаемая дата (ETA), она не считается фактом, пока её не подтвердят.', 'crm-note')));
-    if (opts.page || logs.length) box.append(table(['Когда', 'Событие', 'Факт или план', 'Где', 'Трек'], logs.map(x => [dt(x.event_at), LOG_EVENTS.find(k => k[0] === x.event_type)?.[1] || ('не распознано: ' + x.event_type), x.status === 'planned' ? 'план' : 'факт', x.metadata?.location, x.tracking_ref])));
+    if (opts.page || logs.length) box.append(table(['Когда', 'Событие', 'Факт или план', 'Где', 'Трек'], logs.map(x => [dt(x.event_at), LOG_EVENTS.find(k => k[0] === x.event_type)?.[1] || ('не распознано: ' + x.event_type), isPlan(x) ? 'план' : isOff(x) ? 'не считается (' + x.status + ')' : 'факт', x.metadata?.location, x.tracking_ref])));
     if (st.role === 'owner') {
       const pp = input('Покупка, $', 'number', d.purchase_price ?? ''), cp = input('Клиенту, $', 'number', d.client_price ?? ''), sf = input('Комиссия, $', 'number', d.service_fee ?? '');
       box.append(details('Финансы машины · только Егор', form(null, [field('Покупка', pp), field('Клиенту', cp), field('Комиссия', sf)], 'Сохранить', async () => {
